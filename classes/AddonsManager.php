@@ -138,7 +138,7 @@ class AddonsManager {
 				'title' => __( 'Course Target Audience', 'tutor-lms-elementor-addons' ),
 			),
 			'CourseAbout'          => array(
-				'title' => __( 'Course About', 'tutor-lms-elementor-addons' ),
+				'title' => __( 'Course Description', 'tutor-lms-elementor-addons' ),
 			),
 			'CourseDescription'    => array(
 				'title' => __( 'Course Description', 'tutor-lms-elementor-addons' ),
