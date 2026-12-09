@@ -1,6 +1,6 @@
 <?php
 /**
- * Course About
+ * Course Description
  *
  * @since 1.0.0
  */
@@ -22,7 +22,7 @@ class CourseAbout extends BaseAddon {
 	private static $prefix_class_alignment = 'elementor-align-';
 
 	public function get_title() {
-		return __( 'Course About', 'tutor-lms-elementor-addons' );
+		return __( 'Course Description', 'tutor-lms-elementor-addons' );
 	}
 
 	protected function register_content_controls() {
@@ -151,7 +151,7 @@ class CourseAbout extends BaseAddon {
 			ob_start();
 			$settings = $this->get_settings_for_display();
 
-			 include etlms_get_template( 'course/about' );
+			include etlms_get_template( 'course/about' );
 
 			echo ob_get_clean();
 		}

@@ -88,7 +88,7 @@ Tutor LMS Elementor Addons currently offers the following Elementor widgets to t
 16. Course Requirements
 17. Course Tags
 18. Course Target Audience
-19. Course About
+19. Course Description
 20. Course Description
 21. Course Benefits
 22. Course Content
