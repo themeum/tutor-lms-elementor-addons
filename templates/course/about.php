@@ -1,130 +1,56 @@
 <?php
-if ( ! function_exists( 'truncate' ) ) {
-	/**
-	 * Truncate content
-	 *
-	 * @param [type]  $text
-	 * @param integer $length
-	 * @param string  $ending
-	 * @param boolean $exact
-	 * @param boolean $considerHtml
-	 *
-	 * @return string
-	 */
-	function truncate( $text, $length = 100, $ending = '...', $exact = true, $considerHtml = true ) {
-		if ( is_array( $ending ) ) {
-			extract( $ending );
-		}
-		if ( $considerHtml ) {
-			if ( mb_strlen( preg_replace( '/<.*?>/', '', $text ) ) <= $length ) {
-				return $text;
-			}
-			$totalLength = mb_strlen( $ending );
-			$openTags    = array();
-			$truncate    = '';
-			preg_match_all( '/(<\/?([\w+]+)[^>]*>)?([^<>]*)/', $text, $tags, PREG_SET_ORDER );
-			foreach ( $tags as $tag ) {
-				if ( ! preg_match( '/img|br|input|hr|area|base|basefont|col|frame|isindex|link|meta|param/s', $tag[2] ) ) {
-					if ( preg_match( '/<[\w]+[^>]*>/s', $tag[0] ) ) {
-						array_unshift( $openTags, $tag[2] );
-					} elseif ( preg_match( '/<\/([\w]+)[^>]*>/s', $tag[0], $closeTag ) ) {
-						$pos = array_search( $closeTag[1], $openTags );
-						if ( $pos !== false ) {
-							array_splice( $openTags, $pos, 1 );
-						}
-					}
-				}
-				$truncate .= $tag[1];
 
-				$contentLength = mb_strlen( preg_replace( '/&[0-9a-z]{2,8};|&#[0-9]{1,7};|&#x[0-9a-f]{1,6};/i', ' ', $tag[3] ) );
-				if ( $contentLength + $totalLength > $length ) {
-					$left           = $length - $totalLength;
-					$entitiesLength = 0;
-					if ( preg_match_all( '/&[0-9a-z]{2,8};|&#[0-9]{1,7};|&#x[0-9a-f]{1,6};/i', $tag[3], $entities, PREG_OFFSET_CAPTURE ) ) {
-						foreach ( $entities[0] as $entity ) {
-							if ( $entity[1] + 1 - $entitiesLength <= $left ) {
-								$left--;
-								$entitiesLength += mb_strlen( $entity[0] );
-							} else {
-								break;
-							}
-						}
-					}
+$course_id          = get_the_ID();
+$description        = '';
+$widget_description = isset( $settings['about_section_description_text'] ) ? (string) $settings['about_section_description_text'] : '';
+$from_widget        = '' !== trim( wp_strip_all_tags( $widget_description ) );
 
-					$truncate .= mb_substr( $tag[3], 0, $left + $entitiesLength );
-					break;
-				} else {
-					$truncate    .= $tag[3];
-					$totalLength += $contentLength;
-				}
-				if ( $totalLength >= $length ) {
-					break;
-				}
-			}
-		} else {
-			if ( mb_strlen( $text ) <= $length ) {
-				return $text;
-			} else {
-				$truncate = mb_substr( $text, 0, $length - strlen( $ending ) );
-			}
-		}
-		if ( ! $exact ) {
-			$spacepos = mb_strrpos( $truncate, ' ' );
-			if ( isset( $spacepos ) ) {
-				if ( $considerHtml ) {
-					$bits = mb_substr( $truncate, $spacepos );
-					preg_match_all( '/<\/([a-z]+)>/', $bits, $droppedTags, PREG_SET_ORDER );
-					if ( ! empty( $droppedTags ) ) {
-						foreach ( $droppedTags as $closingTag ) {
-							if ( ! in_array( $closingTag[1], $openTags ) ) {
-								array_unshift( $openTags, $closingTag[1] );
-							}
-						}
-					}
-				}
-				$truncate = mb_substr( $truncate, 0, $spacepos );
-			}
-		}
+if ( $from_widget ) {
+	$description = $widget_description;
+}
 
-		$truncate .= $ending;
-
-		if ( $considerHtml ) {
-			foreach ( $openTags as $tag ) {
-				$truncate .= '</' . $tag . '>';
-			}
-		}
-
-		return $truncate;
+// Elementor replaces post_content, so the course builder description is kept in this meta.
+if ( ! $from_widget && class_exists( '\TUTOR\Course' ) && defined( '\TUTOR\Course::ELEMENTOR_OLD_POST_CONTENT_META' ) ) {
+	$saved_description = get_post_meta( $course_id, \TUTOR\Course::ELEMENTOR_OLD_POST_CONTENT_META, true );
+	if ( is_string( $saved_description ) ) {
+		$description = $saved_description;
 	}
 }
 
-$excerpt       = tutor_get_the_excerpt();
-$is_enabled    = get_tutor_option( 'enable_course_about' );
-$string        = $excerpt;
-$limit         = 100;
-$has_show_more = false;
+if ( '' === trim( wp_strip_all_tags( $description ) ) ) {
+	$description = (string) get_post_field( 'post_content', $course_id, 'raw' );
+}
 
-if ( strlen( $string ) > $limit ) {
+$excerpt        = tutor_get_the_excerpt( $course_id );
+$is_description = '' !== trim( wp_strip_all_tags( $description ) );
+$string         = $is_description ? $description : $excerpt;
+$is_enabled     = get_tutor_option( 'enable_course_about' );
+$limit          = 100;
+$has_show_more  = false;
+
+if ( strlen( wp_strip_all_tags( (string) $string ) ) > $limit ) {
 	$has_show_more = true;
 }
 ?>
 
-<?php if ( ! empty( $excerpt ) && $is_enabled ) : ?>
+<?php if ( $is_enabled && '' !== trim( wp_strip_all_tags( (string) $string ) ) ) : ?>
 	<div class='etlms-course-about tutor-mb-48'>
 		<div class='<?php echo $has_show_more ? 'tutor-toggle-more-content tutor-toggle-more-collapsed' : ''; ?>' <?php echo $has_show_more ? "data-tutor-toggle-more-content data-toggle-height='200' style='height: 200px;'" : ''; ?>>
-			<?php
-			if ( \Elementor\Plugin::instance()->editor->is_edit_mode() && empty( $excerpt ) ) {
-				echo '<span style="margin: 5px">' . esc_html__( 'Please add data from the course editor', 'tutor-lms-elementor-addons' ) . '</span>';
-				return;
-			}
-			?>
-
 			<h2 class="tutor-course-details-heading tutor-fs-5 tutor-fw-bold tutor-color-black tutor-mb-12">
-				<?php echo esc_html( $settings['about_section_title_text'], 'tutor-lms-elementor-addons' ); ?>
+				<?php echo esc_html( $settings['about_section_title_text'] ); ?>
 			</h2>
 
 			<div class="tutor-course-details-content tutor-fs-6 tutor-color-secondary">
-				<?php echo esc_textarea( $string ); ?>
+				<?php
+				if ( $from_widget ) {
+					$widget_text = false === strpos( $string, '<' ) ? wpautop( $string ) : $string;
+					echo wp_kses_post( $widget_text );
+				} elseif ( $is_description ) {
+					echo wp_kses_post( $string );
+				} else {
+					echo esc_textarea( $string );
+				}
+				?>
 			</div>
 		</div>
 		<?php if ( $has_show_more ) : ?>

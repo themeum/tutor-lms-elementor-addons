@@ -46,6 +46,17 @@ class CourseAbout extends BaseAddon {
 			)
 		);
 
+		$this->add_control(
+			'about_section_description_text',
+			array(
+				'label'       => __( 'Description', 'tutor-lms-elementor-addons' ),
+				'type'        => Controls_Manager::WYSIWYG,
+				'default'     => wpautop( etlms_get_old_course_description() ),
+				'placeholder' => __( 'Type the course description here. Leave empty to use the course description.', 'tutor-lms-elementor-addons' ),
+				'rows'        => 6,
+			)
+		);
+
 		$this->add_responsive_control(
 			'course_about_align',
 			$this->etlms_align_with_justify()
@@ -151,7 +162,7 @@ class CourseAbout extends BaseAddon {
 			ob_start();
 			$settings = $this->get_settings_for_display();
 
-			 include etlms_get_template( 'course/about' );
+			include etlms_get_template( 'course/about' );
 
 			echo ob_get_clean();
 		}
