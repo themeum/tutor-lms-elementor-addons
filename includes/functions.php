@@ -1,6 +1,4 @@
 <?php
-
-
 /**
  * @param null $template
  *
