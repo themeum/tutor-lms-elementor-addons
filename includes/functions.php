@@ -114,6 +114,41 @@ if ( ! function_exists( 'etlms_get_course' ) ) {
 	}
 }
 
+if ( ! function_exists( 'etlms_get_old_course_description' ) ) {
+	/**
+	 * Course description kept before Elementor replaces post_content.
+	 *
+	 * @since 4.0.3
+	 *
+	 * @param int $post_id Course or bundle ID. Current editor post when empty.
+	 *
+	 * @return string
+	 */
+	function etlms_get_old_course_description( $post_id = 0 ) {
+		if ( ! class_exists( '\TUTOR\Course' ) || ! defined( '\TUTOR\Course::ELEMENTOR_OLD_POST_CONTENT_META' ) ) {
+			return '';
+		}
+
+		if ( ! $post_id ) {
+			if ( isset( $_REQUEST['editor_post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$post_id = (int) $_REQUEST['editor_post_id']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			} elseif ( isset( $_GET['post'], $_GET['action'] ) && 'elementor' === $_GET['action'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$post_id = (int) $_GET['post']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			} else {
+				$post_id = (int) get_the_ID();
+			}
+		}
+
+		if ( ! $post_id ) {
+			return '';
+		}
+
+		$description = get_post_meta( $post_id, \TUTOR\Course::ELEMENTOR_OLD_POST_CONTENT_META, true );
+
+		return is_string( $description ) ? $description : '';
+	}
+}
+
 if ( ! function_exists( 'etlms_course_categories' ) ) {
 	function etlms_course_categories() {
 		$course_categories      = array();
